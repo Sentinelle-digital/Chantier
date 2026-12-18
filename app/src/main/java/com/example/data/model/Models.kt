@@ -397,7 +397,33 @@ data class RadarFilterState(
     val verifiedOnly: Boolean = false,
     val hideDemo: Boolean = false,
     val radiusKm: Int = 100,
+    val budgetTier: BudgetTier = BudgetTier.ALL,
     val sortOption: RadarSort = RadarSort.SCORE_DESC,
+)
+
+enum class BudgetTier(val labelFr: String) {
+    ALL("Tous prix"),
+    UNDER_100K("< 100 k€"),
+    FROM_100K_TO_500K("100–500 k€"),
+    FROM_500K_TO_2M("500 k€–2 M€"),
+    OVER_2M("> 2 M€"),
+    UNKNOWN("Budget inconnu"),
+}
+
+data class AwardedContractor(
+    val id: String,
+    val companyName: String,
+    val city: String,
+    val region: String,
+    val projectTitle: String,
+    val buyerName: String,
+    val publicationNumber: String,
+    val publicationDateIso: String,
+    val contractValueEur: Long?,
+    val categoryGroup: String,
+    val officialUrl: String,
+    val websiteUrl: String,
+    val publicEmail: String,
 )
 
 enum class QuickFilter {

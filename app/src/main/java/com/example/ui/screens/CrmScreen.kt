@@ -58,7 +58,10 @@ import com.example.data.model.CrmEntry
 import com.example.data.model.CrmStage
 import com.example.domain.OpportunityScoringEngine
 import com.example.i18n.AppStrings
+import androidx.compose.ui.graphics.Color
 import com.example.ui.components.EmptyStatePanel
+import com.example.ui.components.PremiumCard
+import com.example.ui.components.PremiumEyebrow
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.ChantierThemeExtras
 
@@ -91,9 +94,11 @@ fun CrmScreen(
     )
 
     Scaffold(
+        containerColor = Color.Transparent,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showCreateDialog = true },
+                shape = RoundedCornerShape(10.dp),
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.testTag("crm_add_fab")
@@ -136,39 +141,46 @@ fun CrmScreen(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, sem.border),
-                        modifier = Modifier.weight(1f)
+                    PremiumCard(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        elevation = if (sem.isDark) 7.dp else 5.dp,
+                        contentPadding = PaddingValues(13.dp)
                     ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(strings.crmTotalPipeline.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                OpportunityScoringEngine.formatCompactEur(totalPipeline),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = MaterialTheme.typography.labelMedium.fontFamily),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        PremiumEyebrow(strings.crmTotalPipeline)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            OpportunityScoringEngine.formatCompactEur(totalPipeline),
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = MaterialTheme.typography.labelMedium.fontFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                    Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                        modifier = Modifier.weight(1f)
+                    PremiumCard(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        elevation = if (sem.isDark) 7.dp else 5.dp,
+                        topColor = MaterialTheme.colorScheme.primaryContainer,
+                        bottomColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (sem.isDark) 0.58f else 0.85f),
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.36f),
+                        contentPadding = PaddingValues(13.dp)
                     ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(strings.crmWeighted.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                OpportunityScoringEngine.formatCompactEur(weightedPipeline),
-                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = MaterialTheme.typography.labelMedium.fontFamily),
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        PremiumEyebrow(strings.crmWeighted, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            OpportunityScoringEngine.formatCompactEur(weightedPipeline),
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = MaterialTheme.typography.labelMedium.fontFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }
-            HorizontalDivider(color = sem.border)
+            HorizontalDivider(thickness = 0.75.dp, color = sem.border.copy(alpha = 0.75f))
 
             if (entries.isEmpty()) {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -188,11 +200,12 @@ fun CrmScreen(
                 ) {
                     items(kanbanStages, key = { it.name }) { stage ->
                         val stageItems = entries.filter { it.stage == stage.name }
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, sem.border),
-                            modifier = Modifier.width(272.dp)
+                        PremiumCard(
+                            modifier = Modifier.width(276.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            elevation = if (sem.isDark) 6.dp else 4.dp,
+                            topColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                            bottomColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),

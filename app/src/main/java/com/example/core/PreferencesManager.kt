@@ -10,10 +10,15 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "chantier_radar_prefs")
 
-enum class AppLanguage(val code: String, val label: String) {
-    FR("FR", "Français"),
-    NL("NL", "Nederlands"),
-    EN("EN", "English");
+enum class AppLanguage(val code: String, val label: String, val tedCode: String) {
+    FR("FR", "Français", "fra"),
+    NL("NL", "Nederlands", "nld"),
+    EN("EN", "English", "eng"),
+    DE("DE", "Deutsch", "deu"),
+    RO("RO", "Română", "ron"),
+    PL("PL", "Polski", "pol"),
+    PT("PT", "Português", "por"),
+    ES("ES", "Español", "spa");
 
     companion object {
         fun fromCode(code: String?): AppLanguage =

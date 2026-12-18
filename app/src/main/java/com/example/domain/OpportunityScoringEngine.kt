@@ -1,5 +1,6 @@
 package com.example.domain
 
+import com.example.data.model.BudgetTier
 import com.example.data.model.CompanyProfile
 import com.example.data.model.Opportunity
 import com.example.data.model.QuickFilter
@@ -193,6 +194,17 @@ object OpportunityScoringEngine {
             if (filter.requirePlans && !opp.hasPlans) return@filter false
             if (filter.requireSpecs && !opp.hasSpecifications) return@filter false
             if (filter.verifiedOnly && opp.verificationStatus != "VERIFIED") return@filter false
+
+            val refBudget = opp.lotBudgetEur ?: opp.totalBudgetEur
+            val budgetOk = when (filter.budgetTier) {
+                BudgetTier.ALL -> true
+                BudgetTier.UNDER_100K -> refBudget != null && refBudget < 100_000L
+                BudgetTier.FROM_100K_TO_500K -> refBudget != null && refBudget in 100_000L..500_000L
+                BudgetTier.FROM_500K_TO_2M -> refBudget != null && refBudget in 500_001L..2_000_000L
+                BudgetTier.OVER_2M -> refBudget != null && refBudget > 2_000_000L
+                BudgetTier.UNKNOWN -> refBudget == null
+            }
+            if (!budgetOk) return@filter false
 
             when (filter.quickFilter) {
                 QuickFilter.ALL -> true

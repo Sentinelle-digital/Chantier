@@ -64,7 +64,7 @@ class GuestWorkspaceState(val guestUid: String = "local_guest") {
         )
     )
 
-    val publicOpportunities = MutableStateFlow<List<Opportunity>>(initialDemos)
+    val publicOpportunities = MutableStateFlow<List<Opportunity>>(emptyList())
     val myPublications = MutableStateFlow<List<Opportunity>>(emptyList())
     val savedOpportunities = MutableStateFlow<List<SavedOpportunity>>(emptyList())
     val savedSearches = MutableStateFlow<List<SavedSearch>>(
@@ -72,11 +72,10 @@ class GuestWorkspaceState(val guestUid: String = "local_guest") {
             SavedSearch(
                 id = "guest_search_1",
                 userId = guestUid,
-                name = "Techniques spéciales · Bruxelles",
+                name = "Techniques spéciales · Belgique",
                 country = "Belgique",
-                region = "Bruxelles-Capitale",
                 categories = listOf("Techniques spéciales"),
-                minScore = 60L,
+                minScore = 50L,
                 frequency = "DAILY",
                 active = true,
                 createdAt = Timestamp.now(),
@@ -211,11 +210,12 @@ class GuestWorkspaceState(val guestUid: String = "local_guest") {
         savedSearches.value = savedSearches.value.filterNot { it.id == searchId }
     }
 
-    fun runAlertCheck(): Int {
+    fun runAlertCheck(externalOpportunities: List<Opportunity>? = null): Int {
+        val pool = externalOpportunities ?: publicOpportunities.value
         val existingKeys = alerts.value.map { it.dedupKey }.toSet()
         val created = mutableListOf<AlertItem>()
         savedSearches.value.filter { it.active && it.frequency != "DISABLED" }.forEach { search ->
-            publicOpportunities.value.forEach { opp ->
+            pool.forEach { opp ->
                 if (OpportunityScoringEngine.matchesSavedSearch(opp, search, company.value)) {
                     val key = OpportunityScoringEngine.buildAlertDedupKey(search.id, opp.id, "NEW_MATCH")
                     if (key !in existingKeys) {

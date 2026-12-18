@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,8 +25,11 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.BusinessCenter
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.Verified
@@ -57,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,7 +75,12 @@ import com.example.data.model.Opportunity
 import com.example.data.model.ScoreBreakdown
 import com.example.domain.OpportunityScoringEngine
 import com.example.i18n.AppStrings
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
 import com.example.ui.components.InfoBanner
+import com.example.ui.components.PremiumAccentButton
+import com.example.ui.components.PremiumCard
+import com.example.ui.components.PremiumEyebrow
 import com.example.ui.components.ScoreBadge
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.ChantierThemeExtras
@@ -94,39 +105,45 @@ fun OpportunityDetailScreen(
     onSubmitReport: (String) -> Unit,
 ) {
     val sem = ChantierThemeExtras.semantic
+    val context = LocalContext.current
     var showApplyDialog by remember { mutableStateOf(false) }
     var showMessageDialog by remember { mutableStateOf(false) }
     var showReportDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        opportunity.referenceCode,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("detail_back_btn")) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Retour")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onToggleSave, modifier = Modifier.testTag("detail_save_btn")) {
-                        Icon(
-                            if (isSaved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
-                            contentDescription = strings.saveOpportunity,
-                            tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = sem.surfaceTop.copy(alpha = 0.95f)),
+                    title = {
+                        Text(
+                            opportunity.referenceCode,
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, modifier = Modifier.testTag("detail_back_btn")) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Retour")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onToggleSave, modifier = Modifier.testTag("detail_save_btn")) {
+                            Icon(
+                                if (isSaved) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = strings.saveOpportunity,
+                                tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        IconButton(onClick = { showReportDialog = true }, modifier = Modifier.testTag("detail_report_btn")) {
+                            Icon(Icons.Outlined.Flag, contentDescription = strings.reportIssue)
+                        }
                     }
-                    IconButton(onClick = { showReportDialog = true }, modifier = Modifier.testTag("detail_report_btn")) {
-                        Icon(Icons.Outlined.Flag, contentDescription = strings.reportIssue)
-                    }
-                }
-            )
+                )
+                HorizontalDivider(thickness = 0.5.dp, color = sem.border.copy(alpha = 0.7f))
+            }
         }
     ) { padding ->
         LazyColumn(
@@ -145,10 +162,12 @@ fun OpportunityDetailScreen(
                     ) {
                         if (opportunity.demoRecord) {
                             StatusPill(strings.demoBadge, sem.warningContainer, sem.warning, Icons.Rounded.Science)
+                        } else if (opportunity.sourceConfidence == "OFFICIAL_PORTAL") {
+                            StatusPill("OFFICIEL BE", sem.infoContainer, sem.info, Icons.Outlined.Public)
                         }
                         if (opportunity.verificationStatus == "VERIFIED") {
                             StatusPill(strings.verifiedBadge, sem.successContainer, sem.success, Icons.Outlined.Verified)
-                        } else {
+                        } else if (opportunity.sourceConfidence != "OFFICIAL_PORTAL") {
                             StatusPill(strings.unverifiedBadge, MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         StatusPill(
@@ -173,16 +192,16 @@ fun OpportunityDetailScreen(
             // Primary action strip
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    PremiumAccentButton(
                         onClick = { showApplyDialog = true },
-                        modifier = Modifier.weight(1f).height(48.dp).testTag("detail_apply_btn")
+                        modifier = Modifier.weight(1f).testTag("detail_apply_btn")
                     ) {
                         Icon(Icons.Outlined.Send, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(strings.applyOrRfi, maxLines = 1)
+                        Text(strings.applyOrRfi, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                     }
                     FilledTonalButton(
                         onClick = onAddToCrm,
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.weight(1f).height(48.dp).testTag("detail_crm_btn")
                     ) {
                         Icon(Icons.Outlined.BusinessCenter, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -191,6 +210,7 @@ fun OpportunityDetailScreen(
                     }
                     OutlinedButton(
                         onClick = { showMessageDialog = true },
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.height(48.dp).testTag("detail_message_btn"),
                         contentPadding = PaddingValues(horizontal = 12.dp)
                     ) {
@@ -201,13 +221,13 @@ fun OpportunityDetailScreen(
 
             // Distinct Global Budget vs Lot Budget Card
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, sem.border),
-                    modifier = Modifier.fillMaxWidth()
+                PremiumCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    elevation = if (sem.isDark) 8.dp else 5.dp,
+                    contentPadding = PaddingValues(15.dp)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("Budgets distingués (${opportunity.currency})", style = MaterialTheme.typography.titleSmall)
                             StatusPill(
@@ -265,13 +285,13 @@ fun OpportunityDetailScreen(
 
             // Explainable AI Score Card
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, sem.border),
-                    modifier = Modifier.fillMaxWidth()
+                PremiumCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    elevation = if (sem.isDark) 8.dp else 5.dp,
+                    contentPadding = PaddingValues(15.dp)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) {
                                 Text("Score de compatibilité IA", style = MaterialTheme.typography.titleSmall)
@@ -300,13 +320,14 @@ fun OpportunityDetailScreen(
 
             // Live Gemini AI Analysis Card
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                    modifier = Modifier.fillMaxWidth()
+                PremiumCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    elevation = if (sem.isDark) 8.dp else 5.dp,
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
+                    contentPadding = PaddingValues(15.dp)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text("Assistant d'analyse dossier IA", style = MaterialTheme.typography.titleSmall)
@@ -377,13 +398,13 @@ fun OpportunityDetailScreen(
 
             // Description, stakeholders, calendar, documents
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, sem.border),
-                    modifier = Modifier.fillMaxWidth()
+                PremiumCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    elevation = if (sem.isDark) 8.dp else 5.dp,
+                    contentPadding = PaddingValues(15.dp)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Description & contexte", style = MaterialTheme.typography.titleSmall)
                         Text(opportunity.description.ifBlank { "Description non renseignée." }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         HorizontalDivider(color = sem.border)
@@ -408,13 +429,13 @@ fun OpportunityDetailScreen(
 
             // Technical documents availability
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, sem.border),
-                    modifier = Modifier.fillMaxWidth()
+                PremiumCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    elevation = if (sem.isDark) 8.dp else 5.dp,
+                    contentPadding = PaddingValues(15.dp)
                 ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Dossier technique & pièces", style = MaterialTheme.typography.titleSmall)
                         DocStatusRow("Dossier technique", opportunity.hasTechnicalDossier)
                         DocStatusRow("Plans", opportunity.hasPlans)
@@ -426,6 +447,43 @@ fun OpportunityDetailScreen(
                                     Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                                     Text(name, style = MaterialTheme.typography.bodySmall)
                                 }
+                            }
+                        }
+                        if (opportunity.sourceUrl.startsWith("https://") || opportunity.sourceUrl.startsWith("http://")) {
+                            Spacer(Modifier.height(6.dp))
+                            val isPublicProc = opportunity.sourceUrl.contains("publicprocurement.be", ignoreCase = true)
+                            Button(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(opportunity.sourceUrl)))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("open_official_url_btn")
+                            ) {
+                                Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (isPublicProc) "Ouvrir plans & CSC (publicprocurement.be)" else "Ouvrir l'avis officiel TED",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (opportunity.showContactPublicly && opportunity.contactEmail.contains("@")) {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${opportunity.contactEmail}")).apply {
+                                            putExtra(Intent.EXTRA_SUBJECT, "Chantier Radar · ${opportunity.referenceCode}")
+                                        }
+                                        context.startActivity(mail)
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("email_buyer_btn")
+                            ) {
+                                Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Écrire à ${opportunity.contactEmail}", maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

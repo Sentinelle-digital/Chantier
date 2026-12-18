@@ -1,6 +1,7 @@
 package com.example.ui.navigation
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,7 +52,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.ui.components.executiveCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +87,7 @@ import com.example.ui.screens.AiNoticeScannerScreen
 import com.example.ui.screens.AlertsScreen
 import com.example.ui.screens.ApplicationsAndMessagesScreen
 import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.BelgianActorsScreen
 import com.example.ui.screens.CompanyProfileScreen
 import com.example.ui.screens.CrmScreen
 import com.example.ui.screens.DashboardScreen
@@ -112,6 +116,7 @@ object AppRoutes {
     const val PUBLICATIONS = "publications"
     const val MESSAGES = "messages"
     const val AI_SCANNER = "ai_scanner"
+    const val BELGIAN_ACTORS = "belgian_actors"
     const val ADMIN = "admin"
     const val PLANS = "plans"
 
@@ -214,6 +219,10 @@ private fun AuthenticatedAppShell(
         }
     }
 
+    LaunchedEffect(prefs.language) {
+        vm.syncPreferredLanguage(prefs.language)
+    }
+
     val accountState by vm.userAccountState.collectAsStateWithLifecycle()
     val companyState by vm.companyState.collectAsStateWithLifecycle()
     val oppsState by vm.publicOpportunitiesState.collectAsStateWithLifecycle()
@@ -227,6 +236,7 @@ private fun AuthenticatedAppShell(
     val filteredScored by vm.filteredScoredOpportunities.collectAsStateWithLifecycle()
     val radarFilter by vm.radarFilter.collectAsStateWithLifecycle()
     val busy by vm.busyAction.collectAsStateWithLifecycle()
+    val awardedContractorsState by vm.awardedContractorsState.collectAsStateWithLifecycle()
     val categoriesState by vm.categoriesState.collectAsStateWithLifecycle()
     val adminCompaniesState by vm.adminCompaniesState.collectAsStateWithLifecycle()
     val adminReportsState by vm.adminReportsState.collectAsStateWithLifecycle()
@@ -274,29 +284,42 @@ private fun AuthenticatedAppShell(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 700.dp
 
+        val sem = ChantierThemeExtras.semantic
         Scaffold(
+            modifier = Modifier.executiveCanvas(),
+            containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (showTopLevelNav && !useRail) {
-                    NavigationBar(modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)) {
-                        tabs.forEach { tab ->
-                            val selected = currentRoute == tab.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTab(tab.route) },
-                                icon = {
-                                    if (tab.route == AppRoutes.ALERTS && unreadAlerts > 0) {
-                                        BadgedBox(badge = { Badge { Text("$unreadAlerts") } }) {
+                    Column(modifier = Modifier.background(sem.canvasTop.copy(alpha = 0.94f))) {
+                        androidx.compose.material3.HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = sem.hairlineTop.copy(alpha = if (sem.isDark) 0.14f else 0.9f)
+                        )
+                        NavigationBar(
+                            containerColor = Color.Transparent,
+                            tonalElevation = 0.dp,
+                            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+                        ) {
+                            tabs.forEach { tab ->
+                                val selected = currentRoute == tab.route
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateTab(tab.route) },
+                                    icon = {
+                                        if (tab.route == AppRoutes.ALERTS && unreadAlerts > 0) {
+                                            BadgedBox(badge = { Badge { Text("$unreadAlerts") } }) {
+                                                Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = tab.label)
+                                            }
+                                        } else {
                                             Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = tab.label)
                                         }
-                                    } else {
-                                        Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = tab.label)
-                                    }
-                                },
-                                label = { Text(tab.label, maxLines = 1) },
-                                modifier = Modifier.testTag(tab.tag)
-                            )
+                                    },
+                                    label = { Text(tab.label, maxLines = 1) },
+                                    modifier = Modifier.testTag(tab.tag)
+                                )
+                            }
                         }
                     }
                 }
@@ -381,7 +404,8 @@ private fun AuthenticatedAppShell(
                                 onOpenAlerts = { navigateTab(AppRoutes.ALERTS) },
                                 onOpenCrm = { navigateTab(AppRoutes.CRM) },
                                 onOpenCompany = { navController.navigate(AppRoutes.COMPANY) },
-                                onLoadDemoCatalog = { vm.loadDemoCatalog() },
+                                onOpenBelgianActors = { navController.navigate(AppRoutes.BELGIAN_ACTORS) },
+                                onLoadDemoCatalog = { vm.refreshLiveBelgianTenders(silentIfOk = false) },
                             )
                         }
                         composable(AppRoutes.RADAR) {
@@ -397,7 +421,7 @@ private fun AuthenticatedAppShell(
                                     navController.navigate(AppRoutes.opportunityDetail(id))
                                 },
                                 onToggleSave = { opp, isSaved -> vm.toggleSaveOpportunity(opp, isSaved) },
-                                onLoadDemoCatalog = { vm.loadDemoCatalog() },
+                                onLoadDemoCatalog = { vm.refreshLiveBelgianTenders(silentIfOk = false) },
                             )
                         }
                         composable(AppRoutes.CRM) {
@@ -446,6 +470,7 @@ private fun AuthenticatedAppShell(
                                 onOpenPublications = { navController.navigate(AppRoutes.PUBLICATIONS) },
                                 onOpenMessages = { navController.navigate(AppRoutes.MESSAGES) },
                                 onOpenAiScanner = { navController.navigate(AppRoutes.AI_SCANNER) },
+                                onOpenBelgianActors = { navController.navigate(AppRoutes.BELGIAN_ACTORS) },
                                 onOpenAdmin = { navController.navigate(AppRoutes.ADMIN) },
                                 onOpenPlans = { navController.navigate(AppRoutes.PLANS) },
                                 onSignIn = onSignInRequest,
@@ -543,6 +568,15 @@ private fun AuthenticatedAppShell(
                                     vm.preparePublishFromExtraction(draft)
                                     navController.navigate(AppRoutes.PUBLISH)
                                 },
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+                        composable(AppRoutes.BELGIAN_ACTORS) {
+                            BelgianActorsScreen(
+                                state = awardedContractorsState,
+                                busy = busy,
+                                onRefresh = { vm.refreshAwardedContractors(silentIfOk = false) },
+                                onAddToCrm = { actor -> vm.addContractorToCrm(actor) },
                                 onBack = { navController.popBackStack() },
                             )
                         }

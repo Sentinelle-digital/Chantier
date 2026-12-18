@@ -66,7 +66,7 @@ service cloud.firestore {
              isBoundedString(data.displayName, 1, 120) &&
              isOptionalBoundedString(data, 'email', 200) &&
              data.role in ['USER', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'COMPANY_MEMBER', 'PROJECT_PUBLISHER', 'MODERATOR', 'PLATFORM_ADMIN'] &&
-             data.preferredLanguage in ['FR', 'NL', 'EN'] &&
+             data.preferredLanguage in ['FR', 'NL', 'EN', 'DE', 'RO', 'PL', 'PT', 'ES'] &&
              data.plan in ['FREE', 'PRO', 'BUSINESS', 'ENTERPRISE'] &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);

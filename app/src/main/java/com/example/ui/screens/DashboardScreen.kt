@@ -1,9 +1,9 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -26,22 +27,22 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BusinessCenter
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Radar
-import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -50,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.core.UiState
 import com.example.data.model.AlertItem
@@ -64,6 +66,10 @@ import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.InfoBanner
 import com.example.ui.components.KpiTile
 import com.example.ui.components.OpportunityCard
+import com.example.ui.components.PremiumAccentButton
+import com.example.ui.components.PremiumCard
+import com.example.ui.components.PremiumEyebrow
+import com.example.ui.components.PremiumSubtleButton
 import com.example.ui.components.ScoreBadge
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
@@ -86,6 +92,7 @@ fun DashboardScreen(
     onOpenAlerts: () -> Unit,
     onOpenCrm: () -> Unit,
     onOpenCompany: () -> Unit,
+    onOpenBelgianActors: () -> Unit = {},
     onLoadDemoCatalog: () -> Unit,
 ) {
     val sem = ChantierThemeExtras.semantic
@@ -111,16 +118,31 @@ fun DashboardScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Editorial Hero Banner
+        // Executive Hero Panel — low-radius, layered shadow, refined obsidian gradient scrim
         item {
+            val heroShape = RoundedCornerShape(12.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(172.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .height(186.dp)
+                    .shadow(
+                        elevation = if (sem.isDark) 14.dp else 10.dp,
+                        shape = heroShape,
+                        clip = false,
+                        ambientColor = sem.shadowAmbient,
+                        spotColor = sem.shadowSpot
+                    )
+                    .clip(heroShape)
+                    .border(
+                        width = 0.75.dp,
+                        brush = Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.04f))
+                        ),
+                        shape = heroShape
+                    )
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_hero_radar_1797623059698),
@@ -132,10 +154,10 @@ fun DashboardScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
-                            Brush.horizontalGradient(
-                                0f to Color(0xFF111418).copy(alpha = 0.94f),
-                                0.62f to Color(0xFF111418).copy(alpha = 0.78f),
-                                1f to Color(0xFF111418).copy(alpha = 0.25f)
+                            Brush.linearGradient(
+                                0f to Color(0xFF0A0D12).copy(alpha = 0.96f),
+                                0.58f to Color(0xFF101620).copy(alpha = 0.84f),
+                                1f to Color(0xFF0D1219).copy(alpha = 0.36f)
                             )
                         )
                 )
@@ -145,10 +167,25 @@ fun DashboardScreen(
                         .padding(18.dp),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+                            PremiumEyebrow(
+                                text = "BELGIQUE · CHANTIER RADAR PRO",
+                                color = Color(0xFFD6DCE5).copy(alpha = 0.82f)
+                            )
+                        }
                         Text(
                             text = company?.tradeName?.ifBlank { strings.dashboardGreeting } ?: strings.dashboardGreeting,
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 25.sp, lineHeight = 30.sp),
                             color = Color(0xFFF5F7FA),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -156,28 +193,35 @@ fun DashboardScreen(
                         Text(
                             text = strings.dashboardHeroSub,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFA4AFBC),
+                            color = Color(0xFFB3BCC8),
                             maxLines = 2,
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PremiumAccentButton(
                             onClick = onOpenPublish,
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            modifier = Modifier.height(48.dp).testTag("dashboard_publish_btn")
+                            modifier = Modifier.testTag("dashboard_publish_btn")
                         ) {
-                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Publier")
+                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text("Publier", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                         }
-                        FilledTonalButton(
+                        PremiumSubtleButton(
                             onClick = onOpenAiScanner,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            modifier = Modifier.height(48.dp).testTag("dashboard_ai_scan_btn")
+                            modifier = Modifier.testTag("dashboard_ai_scan_btn")
                         ) {
-                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Scan IA")
+                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text("Scan IA", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        }
+                        PremiumSubtleButton(
+                            onClick = onOpenBelgianActors,
+                            modifier = Modifier.testTag("dashboard_actors_btn")
+                        ) {
+                            Icon(Icons.Outlined.Public, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text("EG BE", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
                     }
                 }
@@ -187,30 +231,37 @@ fun DashboardScreen(
         // Onboarding reminder if company profile missing
         if (company == null || company.specialties.isEmpty()) {
             item {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenCompany)
-                        .testTag("complete_profile_banner")
+                PremiumCard(
+                    modifier = Modifier.fillMaxWidth().testTag("complete_profile_banner"),
+                    shape = RoundedCornerShape(10.dp),
+                    elevation = if (sem.isDark) 7.dp else 4.dp,
+                    topColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (sem.isDark) 0.92f else 1f),
+                    bottomColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (sem.isDark) 0.55f else 0.78f),
+                    borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
+                    onClick = onOpenCompany,
+                    contentPadding = PaddingValues(14.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(Icons.Outlined.BusinessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Column(modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.BusinessCenter, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                "Affinez le scoring IA de vos chantiers",
+                                "Affinez le scoring de vos chantiers",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                "Renseignez vos spécialités et zones d'intervention (Belgique/EU).",
+                                "Renseignez vos spécialités et zones (Belgique / EU).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -220,10 +271,11 @@ fun DashboardScreen(
             }
         }
 
-        // KPI Grid (2 rows x 3 cols)
+        // Executive KPI Grid (2 rows x 3 cols)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PremiumEyebrow("Indicateurs clés")
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     KpiTile(
                         title = strings.kpiAvailable,
                         value = "${opps.size}",
@@ -249,7 +301,7 @@ fun DashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     KpiTile(
                         title = strings.kpiMyTrades,
                         value = "$myTradesCount",
@@ -282,24 +334,73 @@ fun DashboardScreen(
         when (opportunitiesState) {
             is UiState.Loading -> item {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(strokeWidth = 2.5.dp)
                 }
             }
             is UiState.Error -> item {
-                InfoBanner(opportunitiesState.message, isWarning = true)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    InfoBanner(opportunitiesState.message, isWarning = true)
+                    PremiumAccentButton(
+                        onClick = onLoadDemoCatalog,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().testTag("retry_live_be_btn")
+                    ) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (busy) "Actualisation..." else "Réessayer (marchés officiels BE)")
+                    }
+                }
             }
             else -> {
                 if (opps.isEmpty()) {
                     item {
                         EmptyStatePanel(
-                            icon = Icons.Outlined.Science,
-                            title = "Votre Radar est prêt",
-                            body = strings.demoCatalogNotice,
-                            actionLabel = if (busy) "Chargement..." else strings.loadDemoCatalog,
+                            icon = Icons.Outlined.Public,
+                            title = "Chargement des chantiers réels (Belgique)",
+                            body = "Récupération en direct des marchés publics belges (CPV 45* — TED Europa & e-Procurement).",
+                            actionLabel = if (busy) "Actualisation..." else "Actualiser les chantiers BE",
                             onAction = { if (!busy) onLoadDemoCatalog() }
                         )
                     }
                 } else {
+                    val liveCount = opps.count { it.sourceConfidence == "OFFICIAL_PORTAL" && !it.demoRecord }
+                    if (liveCount > 0) {
+                        item {
+                            PremiumCard(
+                                shape = RoundedCornerShape(10.dp),
+                                elevation = if (sem.isDark) 6.dp else 4.dp,
+                                topColor = sem.infoContainer,
+                                bottomColor = sem.infoContainer.copy(alpha = if (sem.isDark) 0.65f else 0.9f),
+                                borderColor = sem.info.copy(alpha = 0.34f),
+                                contentPadding = PaddingValues(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Outlined.Public, contentDescription = null, tint = sem.info, modifier = Modifier.size(18.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        PremiumEyebrow("Flux officiel actif", color = sem.info.copy(alpha = 0.85f))
+                                        Text(
+                                            text = "$liveCount marchés publics réels BE",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { if (!busy) onLoadDemoCatalog() },
+                                        enabled = !busy,
+                                        modifier = Modifier.testTag("refresh_live_be_btn")
+                                    ) {
+                                        Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser", tint = sem.info, modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (opps.any { it.demoRecord }) {
                         item {
                             InfoBanner(strings.demoCatalogNotice, isWarning = true)
@@ -310,61 +411,59 @@ fun DashboardScreen(
                     if (urgentList.isNotEmpty()) {
                         item {
                             SectionHeader(
+                                eyebrow = "Priorité",
                                 title = strings.sectionDontMiss,
                                 actionLabel = "Voir tout",
                                 onAction = { onJumpToRadarFilter(QuickFilter.STARTING_SOON) }
                             )
                         }
                         item {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            LazyRow(
+                                contentPadding = PaddingValues(end = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 items(urgentList, key = { "urgent_${it.first.id}" }) { (opp, score) ->
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.surface,
-                                        shape = RoundedCornerShape(12.dp),
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (opp.urgency == "CRITICAL") sem.danger.copy(alpha = 0.5f) else sem.border
-                                        ),
-                                        modifier = Modifier
-                                            .width(248.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable { onOpenOpportunity(opp.id) }
+                                    PremiumCard(
+                                        modifier = Modifier.width(256.dp),
+                                        shape = RoundedCornerShape(10.dp),
+                                        elevation = if (sem.isDark) 8.dp else 5.dp,
+                                        borderColor = if (opp.urgency == "CRITICAL") sem.danger.copy(alpha = 0.52f) else null,
+                                        onClick = { onOpenOpportunity(opp.id) },
+                                        contentPadding = PaddingValues(14.dp)
                                     ) {
-                                        Column(
-                                            modifier = Modifier.padding(12.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                StatusPill(
-                                                    text = when {
-                                                        opp.urgency == "CRITICAL" -> "ÉCHÉANCE PROCHE"
-                                                        opp.urgency == "HIGH" -> "DÉMARRAGE RAPIDE"
-                                                        else -> "DOSSIER INCOMPLET"
-                                                    },
-                                                    containerColor = if (opp.urgency == "CRITICAL") sem.dangerContainer else sem.warningContainer,
-                                                    contentColor = if (opp.urgency == "CRITICAL") sem.danger else sem.warning,
-                                                    icon = Icons.Rounded.WarningAmber
-                                                )
-                                                ScoreBadge(score = score.totalScore)
-                                            }
-                                            Text(
-                                                text = opp.title,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
+                                            StatusPill(
+                                                text = when {
+                                                    opp.urgency == "CRITICAL" -> "ÉCHÉANCE"
+                                                    opp.urgency == "HIGH" -> "RAPIDE"
+                                                    else -> "À COMPLÉTER"
+                                                },
+                                                containerColor = if (opp.urgency == "CRITICAL") sem.dangerContainer else sem.warningContainer,
+                                                contentColor = if (opp.urgency == "CRITICAL") sem.danger else sem.warning,
+                                                icon = Icons.Rounded.WarningAmber
                                             )
-                                            Text(
-                                                text = "${opp.city} · Lot: ${opp.lotBudgetEur?.let { OpportunityScoringEngine.formatCompactEur(it) } ?: strings.budgetUnknown}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                            )
+                                            ScoreBadge(score = score.totalScore)
                                         }
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(
+                                            text = opp.title,
+                                            style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(
+                                            text = "${opp.city} · Lot : ${opp.lotBudgetEur?.let { OpportunityScoringEngine.formatCompactEur(it) } ?: strings.budgetUnknown}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                     }
                                 }
                             }
@@ -374,6 +473,7 @@ fun DashboardScreen(
                     // Recommended opportunities
                     item {
                         SectionHeader(
+                            eyebrow = "Sélection",
                             title = strings.sectionRecommended,
                             actionLabel = "Radar",
                             onAction = { onJumpToRadarFilter(QuickFilter.ALL) }

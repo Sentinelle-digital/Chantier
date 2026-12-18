@@ -3,12 +3,14 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.AppLanguage
 import com.example.core.UiState
 import com.example.data.model.AbuseReport
 import com.example.data.model.AiDossierAnalysis
 import com.example.data.model.AlertItem
 import com.example.data.model.ApplicationItem
 import com.example.data.model.AuditLog
+import com.example.data.model.AwardedContractor
 import com.example.data.model.CategoryItem
 import com.example.data.model.ChatMessage
 import com.example.data.model.CompanyProfile
@@ -20,6 +22,7 @@ import com.example.data.model.SavedOpportunity
 import com.example.data.model.SavedSearch
 import com.example.data.model.ScoreBreakdown
 import com.example.data.model.UserAccount
+import com.example.data.remote.TedBelgiumDataSource
 import com.example.data.repository.AiRadarRepository
 import com.example.data.repository.ChantierRepository
 import com.example.data.repository.ExtractedTenderDraft
@@ -48,6 +51,7 @@ class ChantierViewModel(
     val currentUserEmail: String?,
     val isCurrentUserEmailVerified: Boolean,
     val isGuestMode: Boolean = repository == null,
+    private val tedSource: TedBelgiumDataSource = TedBelgiumDataSource(),
 ) : ViewModel() {
 
     private val guest: GuestWorkspaceState? = if (isGuestMode) GuestWorkspaceState(currentUserId) else null
@@ -85,8 +89,32 @@ class ChantierViewModel(
     val companyState: StateFlow<UiState<CompanyProfile?>> =
         localOrRemote(guest?.company) { checkNotNull(repository).observeCompany(currentUserId) }
 
-    val publicOpportunitiesState: StateFlow<UiState<List<Opportunity>>> =
+    private val _liveTendersState = MutableStateFlow<UiState<List<Opportunity>>>(UiState.Loading)
+    val liveTendersState: StateFlow<UiState<List<Opportunity>>> = _liveTendersState.asStateFlow()
+
+    private val _awardedContractorsState = MutableStateFlow<UiState<List<AwardedContractor>>>(UiState.Loading)
+    val awardedContractorsState: StateFlow<UiState<List<AwardedContractor>>> = _awardedContractorsState.asStateFlow()
+
+    private val ownOrFirestoreOpportunitiesState: StateFlow<UiState<List<Opportunity>>> =
         localOrRemote(guest?.publicOpportunities) { checkNotNull(repository).observePublicOpportunities(currentUserId) }
+
+    val publicOpportunitiesState: StateFlow<UiState<List<Opportunity>>> =
+        combine(ownOrFirestoreOpportunitiesState, _liveTendersState) { baseUi, liveUi ->
+            val baseList = (baseUi as? UiState.Success)?.data.orEmpty()
+            val liveList = (liveUi as? UiState.Success)?.data.orEmpty()
+            val merged = LinkedHashMap<String, Opportunity>()
+            (baseList + liveList).forEach { opp ->
+                val key = opp.referenceCode.ifBlank { opp.id }
+                if (!merged.containsKey(key)) merged[key] = opp
+            }
+            when {
+                merged.isNotEmpty() -> UiState.Success(merged.values.toList())
+                liveUi is UiState.Loading -> UiState.Loading
+                liveUi is UiState.Error && baseUi is UiState.Success -> liveUi
+                baseUi is UiState.Error -> baseUi
+                else -> UiState.Success(emptyList())
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), UiState.Loading)
 
     val myPublicationsState: StateFlow<UiState<List<Opportunity>>> =
         localOrRemote(guest?.myPublications) { checkNotNull(repository).observeMyPublications(currentUserId) }
@@ -160,12 +188,90 @@ class ChantierViewModel(
     private val _busyAction = MutableStateFlow(false)
     val busyAction: StateFlow<Boolean> = _busyAction.asStateFlow()
 
+    private var preferredTedLang: String = AppLanguage.FR.tedCode
+
     init {
         if (!isGuestMode && repository != null) {
             viewModelScope.launch {
                 repository.ensureUserAccount()
                     .onFailure { Log.w(TAG, "ensureUserAccount failed: ${it.message}") }
             }
+        }
+        refreshLiveBelgianTenders(silentIfOk = true)
+        refreshAwardedContractors(silentIfOk = true)
+    }
+
+    fun syncPreferredLanguage(language: AppLanguage) {
+        if (preferredTedLang == language.tedCode) return
+        preferredTedLang = language.tedCode
+        refreshLiveBelgianTenders(silentIfOk = true)
+        refreshAwardedContractors(silentIfOk = true)
+    }
+
+    fun refreshAwardedContractors(silentIfOk: Boolean = false) {
+        viewModelScope.launch {
+            if ((_awardedContractorsState.value as? UiState.Success)?.data.isNullOrEmpty()) {
+                _awardedContractorsState.value = UiState.Loading
+            }
+            tedSource.fetchRecentBelgianAwardedContractors(preferredTedLang = preferredTedLang)
+                .onSuccess { list ->
+                    _awardedContractorsState.value = UiState.Success(list)
+                    if (!silentIfOk) showMessage("${list.size} entreprises belges adjudicataires actualisées.")
+                }
+                .onFailure { err ->
+                    Log.w(TAG, "TED awarded contractors fetch failed", err)
+                    if ((_awardedContractorsState.value as? UiState.Success)?.data.isNullOrEmpty()) {
+                        _awardedContractorsState.value = UiState.Error(
+                            "Impossible de charger les adjudicataires belges : ${err.localizedMessage ?: "réseau indisponible"}"
+                        )
+                    }
+                    if (!silentIfOk) showMessage("Actualisation acteurs BE échouée.")
+                }
+        }
+    }
+
+    fun addContractorToCrm(actor: AwardedContractor) {
+        val entry = CrmEntry(
+            title = "Prospection EG · ${actor.companyName}",
+            clientName = actor.companyName,
+            region = actor.region,
+            stage = "CONTACT_IDENTIFIED",
+            estimatedAmountEur = actor.contractValueEur,
+            probabilityPct = 20L,
+            nextAction = "Contacter pour proposer vos lots (${actor.categoryGroup})",
+            notes = "Marché attribué : ${actor.projectTitle} (${actor.publicationNumber}). Avis officiel : ${actor.officialUrl}",
+            activityLog = listOf("Importé depuis Acteurs BE TED (${actor.publicationNumber})"),
+        )
+        saveCrmEntry(entry)
+    }
+
+    fun refreshLiveBelgianTenders(silentIfOk: Boolean = false) {
+        viewModelScope.launch {
+            _busyAction.value = true
+            if ((_liveTendersState.value as? UiState.Success)?.data.isNullOrEmpty()) {
+                _liveTendersState.value = UiState.Loading
+            }
+            tedSource.fetchLiveBelgianTenders(preferredTedLang = preferredTedLang)
+                .onSuccess { list ->
+                    _liveTendersState.value = UiState.Success(list)
+                    if (!silentIfOk) {
+                        val withBudget = list.count { it.lotBudgetEur != null || it.totalBudgetEur != null }
+                        showMessage("${list.size} marchés publics réels BE chargés ($withBudget avec budget publié).")
+                    }
+                }
+                .onFailure { err ->
+                    Log.w(TAG, "TED live fetch failed", err)
+                    val cur = (_liveTendersState.value as? UiState.Success)?.data
+                    if (cur.isNullOrEmpty()) {
+                        _liveTendersState.value = UiState.Error(
+                            "Connexion aux marchés officiels BE impossible : ${err.localizedMessage ?: "réseau indisponible"}"
+                        )
+                    }
+                    if (!silentIfOk) {
+                        showMessage("Actualisation BE impossible : ${err.localizedMessage ?: "vérifiez la connexion"}")
+                    }
+                }
+            _busyAction.value = false
         }
     }
 
@@ -390,7 +496,8 @@ class ChantierViewModel(
     fun runRadarAlertCheck() {
         val g = guest
         if (g != null) {
-            val n = g.runAlertCheck()
+            val combined = (publicOpportunitiesState.value as? UiState.Success)?.data.orEmpty()
+            val n = g.runAlertCheck(combined)
             showMessage(if (n > 0) "$n nouvelle(s) alerte(s) générée(s) sans doublon (local)." else "Aucune nouvelle correspondance.")
             return
         }

@@ -53,7 +53,11 @@ import com.example.data.model.Opportunity
 import com.example.data.model.ProjectNature
 import com.example.domain.OpportunityScoringEngine
 import com.example.i18n.AppStrings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
 import com.example.ui.components.InfoBanner
+import com.example.ui.components.PremiumEyebrow
 import com.example.ui.theme.ChantierThemeExtras
 import org.json.JSONArray
 import org.json.JSONObject
@@ -176,15 +180,25 @@ fun PublishWizardScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
-                title = { Text(strings.publishTitle, style = MaterialTheme.typography.titleMedium) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Retour")
+            Column {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = sem.surfaceTop.copy(alpha = 0.95f)),
+                    title = {
+                        Column {
+                            Text(strings.publishTitle, style = MaterialTheme.typography.titleMedium)
+                            PremiumEyebrow("Étape ${step + 1} sur 8")
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Retour")
+                        }
                     }
-                }
-            )
+                )
+                HorizontalDivider(thickness = 0.5.dp, color = sem.border.copy(alpha = 0.7f))
+            }
         }
     ) { padding ->
         Column(

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Radar
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TableRows
 import androidx.compose.material.icons.outlined.Tune
@@ -53,10 +54,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.model.BudgetTier
 import com.example.data.model.CatalogData
 import com.example.data.model.Opportunity
 import com.example.data.model.QuickFilter
@@ -68,6 +72,7 @@ import com.example.domain.OpportunityScoringEngine
 import com.example.i18n.AppStrings
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.OpportunityCard
+import com.example.ui.components.PremiumCard
 import com.example.ui.components.ScoreBadge
 import com.example.ui.theme.ChantierThemeExtras
 
@@ -92,11 +97,11 @@ fun RadarScreen(
     val sem = ChantierThemeExtras.semantic
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Search & controls header
+        // Search & controls header — subtle satin gradient with bottom hairline
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
+                .background(Brush.verticalGradient(listOf(sem.surfaceTop, sem.surfaceBottom)))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -117,20 +122,21 @@ fun RadarScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("radar_search_input")
                 )
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(8.dp),
                     color = if (filter.region.isNotBlank() || filter.categoryGroup.isNotBlank() || filter.contractType.isNotBlank() || filter.verifiedOnly) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, sem.border),
+                    border = BorderStroke(0.75.dp, sem.border),
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .shadow(4.dp, RoundedCornerShape(8.dp), ambientColor = sem.shadowAmbient, spotColor = sem.shadowSpot)
+                        .clip(RoundedCornerShape(8.dp))
                         .clickable { showFilterSheet = true }
                         .testTag("radar_filter_button")
                 ) {
@@ -172,6 +178,23 @@ fun RadarScreen(
                 }
             }
 
+            // Price / Budget tier chips (all budgets + unknown)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BudgetTier.entries.forEach { tier ->
+                    FilterChip(
+                        selected = filter.budgetTier == tier,
+                        onClick = { onUpdateFilter { it.copy(budgetTier = tier) } },
+                        label = { Text(tier.labelFr, maxLines = 1) },
+                        modifier = Modifier.testTag("budget_tier_${tier.name.lowercase()}")
+                    )
+                }
+            }
+
             // Count + Sort + View switcher row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -192,6 +215,13 @@ fun RadarScreen(
                         .padding(vertical = 8.dp, horizontal = 4.dp)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    IconButton(onClick = onLoadDemoCatalog, modifier = Modifier.testTag("radar_refresh_live_btn")) {
+                        Icon(
+                            Icons.Outlined.Refresh,
+                            contentDescription = "Actualiser marchés BE",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     IconButton(onClick = { viewMode = RadarViewMode.CARDS }) {
                         Icon(
                             Icons.Outlined.ViewAgenda,
@@ -216,15 +246,15 @@ fun RadarScreen(
                 }
             }
         }
-        HorizontalDivider(color = sem.border)
+        HorizontalDivider(thickness = 0.75.dp, color = sem.border.copy(alpha = 0.75f))
 
         if (items.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.TopCenter) {
                 EmptyStatePanel(
                     icon = Icons.Outlined.Radar,
-                    title = strings.emptyRadarTitle,
-                    body = strings.emptyRadarBody,
-                    actionLabel = strings.loadDemoCatalog,
+                    title = "Aucun chantier pour ces filtres",
+                    body = "Modifiez vos critères ou actualisez les marchés publics officiels belges en direct (TED / e-Procurement).",
+                    actionLabel = "Actualiser (Belgique live)",
                     onAction = onLoadDemoCatalog
                 )
             }
@@ -295,23 +325,18 @@ fun RadarScreen(
                 ) {
                     items(byRegion, key = { it.key }) { (region, entries) ->
                         val knownLots = entries.mapNotNull { it.first.lotBudgetEur }
-                        Surface(
-                            color = MaterialTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, sem.border),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable {
-                                    onUpdateFilter { it.copy(region = region) }
-                                    viewMode = RadarViewMode.CARDS
-                                }
+                        PremiumCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            elevation = if (sem.isDark) 7.dp else 5.dp,
+                            onClick = {
+                                onUpdateFilter { it.copy(region = region) }
+                                viewMode = RadarViewMode.CARDS
+                            },
+                            contentPadding = PaddingValues(15.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text(region, style = MaterialTheme.typography.titleMedium)
                                     Text(
                                         "${entries.size} chantier(s)",
@@ -321,11 +346,11 @@ fun RadarScreen(
                                 }
                                 LinearProgressIndicator(
                                     progress = { entries.size.toFloat() / maxCount },
-                                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
                                 )
                                 Text(
                                     text = if (knownLots.isNotEmpty()) {
-                                        "Volume lots connus: ${OpportunityScoringEngine.formatEur(knownLots.sum())} (${knownLots.size}/${entries.size} chiffrés)"
+                                        "Volume lots connus : ${OpportunityScoringEngine.formatEur(knownLots.sum())} (${knownLots.size}/${entries.size} chiffrés)"
                                     } else "Aucun budget de lot communiqué dans cette zone.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant

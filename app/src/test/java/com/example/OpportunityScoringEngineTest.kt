@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.data.model.BudgetTier
 import com.example.data.model.CompanyProfile
 import com.example.data.model.Opportunity
 import com.example.data.model.QuickFilter
@@ -187,5 +188,21 @@ class OpportunityScoringEngineTest {
             OpportunityScoringEngine.buildOpportunityDedupSignature(oppA),
             OpportunityScoringEngine.buildOpportunityDedupSignature(oppB),
         )
+    }
+
+    @Test
+    fun `budgetTier filters small mid large and unknown budgets cleanly`() {
+        val small = strongOpp.copy(id = "s", lotBudgetEur = 65_000L, totalBudgetEur = 65_000L)
+        val mid = strongOpp.copy(id = "m", lotBudgetEur = 350_000L, totalBudgetEur = 350_000L)
+        val big = strongOpp.copy(id = "b", lotBudgetEur = 1_200_000L, totalBudgetEur = 1_200_000L)
+        val mega = strongOpp.copy(id = "x", lotBudgetEur = 4_500_000L, totalBudgetEur = 4_500_000L)
+        val unknown = weakUnknownOpp.copy(id = "u", lotBudgetEur = null, totalBudgetEur = null)
+        val all = listOf(small, mid, big, mega, unknown)
+
+        assertEquals(listOf("s"), OpportunityScoringEngine.filterAndSort(all, RadarFilterState(budgetTier = BudgetTier.UNDER_100K), company).map { it.first.id })
+        assertEquals(listOf("m"), OpportunityScoringEngine.filterAndSort(all, RadarFilterState(budgetTier = BudgetTier.FROM_100K_TO_500K), company).map { it.first.id })
+        assertEquals(listOf("b"), OpportunityScoringEngine.filterAndSort(all, RadarFilterState(budgetTier = BudgetTier.FROM_500K_TO_2M), company).map { it.first.id })
+        assertEquals(listOf("x"), OpportunityScoringEngine.filterAndSort(all, RadarFilterState(budgetTier = BudgetTier.OVER_2M), company).map { it.first.id })
+        assertEquals(listOf("u"), OpportunityScoringEngine.filterAndSort(all, RadarFilterState(budgetTier = BudgetTier.UNKNOWN), company).map { it.first.id })
     }
 }

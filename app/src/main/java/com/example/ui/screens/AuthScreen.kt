@@ -3,11 +3,13 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +57,8 @@ import com.example.core.AppLanguage
 import com.example.data.auth.attemptAutoSignIn
 import com.example.data.auth.onGoogleSignInClicked
 import com.example.i18n.AppStrings
+import androidx.compose.ui.draw.shadow
+import com.example.ui.components.PremiumAccentButton
 import com.example.ui.theme.CrBackgroundDark
 import com.example.ui.theme.CrPrimary
 
@@ -127,8 +131,8 @@ fun AuthScreen(
             ) {
                 Surface(
                     color = CrBackgroundDark.copy(alpha = 0.72f),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
+                    shape = RoundedCornerShape(7.dp),
+                    border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.16f))
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -144,12 +148,20 @@ fun AuthScreen(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(Modifier.size(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     AppLanguage.entries.forEach { lang ->
                         FilterChip(
                             selected = lang == currentLanguage,
                             onClick = { onLanguageChange(lang) },
-                            label = { Text(lang.code, style = MaterialTheme.typography.labelSmall) },
+                            label = { Text(lang.code, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                             modifier = Modifier.testTag("lang_chip_${lang.code.lowercase()}")
                         )
                     }
@@ -169,8 +181,9 @@ fun AuthScreen(
                         painter = painterResource(id = R.drawable.app_icon_radar_1797623059567),
                         contentDescription = strings.appName,
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(14.dp)),
+                            .size(50.dp)
+                            .shadow(10.dp, RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(10.dp)),
                         contentScale = ContentScale.Crop
                     )
                     Column {
@@ -221,7 +234,7 @@ fun AuthScreen(
                     }
                 }
 
-                Button(
+                PremiumAccentButton(
                     onClick = {
                         errorMessage = null
                         isLoading = true
@@ -243,11 +256,7 @@ fun AuthScreen(
                         )
                     },
                     enabled = !isLoading,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CrPrimary,
-                        contentColor = CrBackgroundDark
-                    ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(9.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
@@ -261,7 +270,7 @@ fun AuthScreen(
                         )
                     } else {
                         Icon(Icons.Outlined.VerifiedUser, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.size(8.dp))
+                        Spacer(Modifier.size(4.dp))
                         Text(
                             text = strings.authSignInGoogle,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
@@ -272,8 +281,8 @@ fun AuthScreen(
                 if (onContinueGuest != null) {
                     OutlinedButton(
                         onClick = onContinueGuest,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
-                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.24f)),
+                        shape = RoundedCornerShape(9.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)

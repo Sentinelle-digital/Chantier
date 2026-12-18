@@ -55,10 +55,10 @@ object CatalogData {
 
     val sourceConnectors = listOf(
         SourceConnectorInfo(
-            name = "e-Procurement (Belgique)",
-            type = "API officielle / flux public",
-            status = "Connecteur prêt (accord API requis)",
-            freshness = "Synchronisation manuelle / import",
+            name = "TED Europa · e-Procurement (Belgique)",
+            type = "API officielle EU Open Data (sans clé)",
+            status = "Actif en direct",
+            freshness = "Temps réel (au lancement & actualisation)",
             confidence = "OFFICIAL_PORTAL"
         ),
         SourceConnectorInfo(

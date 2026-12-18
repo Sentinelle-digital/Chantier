@@ -336,4 +336,9 @@ fun stringsFor(language: AppLanguage): AppStrings = when (language) {
     AppLanguage.FR -> StringsFR
     AppLanguage.NL -> StringsNL
     AppLanguage.EN -> StringsEN
+    AppLanguage.DE -> StringsDE
+    AppLanguage.RO -> StringsRO
+    AppLanguage.PL -> StringsPL
+    AppLanguage.PT -> StringsPT
+    AppLanguage.ES -> StringsES
 }

@@ -62,7 +62,9 @@ import com.example.data.model.AlertItem
 import com.example.data.model.CatalogData
 import com.example.data.model.SavedSearch
 import com.example.i18n.AppStrings
+import androidx.compose.ui.graphics.Color
 import com.example.ui.components.EmptyStatePanel
+import com.example.ui.components.PremiumCard
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.ChantierThemeExtras
 
@@ -84,10 +86,12 @@ fun AlertsScreen(
     val unreadCount = alerts.count { !it.read }
 
     Scaffold(
+        containerColor = Color.Transparent,
         floatingActionButton = {
             if (tabIndex == 1) {
                 FloatingActionButton(
                     onClick = { showCreateSearch = true },
+                    shape = RoundedCornerShape(10.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.testTag("add_saved_search_fab")
@@ -152,20 +156,20 @@ fun AlertsScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(alerts.sortedByDescending { it.createdAt?.seconds ?: 0L }, key = { it.id }) { alert ->
-                            Surface(
-                                color = if (alert.read) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, if (alert.read) sem.border else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        if (!alert.read) onMarkRead(alert.id, true)
-                                        if (alert.opportunityId.isNotBlank()) onOpenOpportunity(alert.opportunityId)
-                                    }
+                            PremiumCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                elevation = if (sem.isDark) 6.dp else 4.dp,
+                                topColor = if (alert.read) null else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                bottomColor = if (alert.read) null else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.32f),
+                                borderColor = if (alert.read) null else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                                onClick = {
+                                    if (!alert.read) onMarkRead(alert.id, true)
+                                    if (alert.opportunityId.isNotBlank()) onOpenOpportunity(alert.opportunityId)
+                                },
+                                contentPadding = PaddingValues(14.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(14.dp),
                                     verticalAlignment = Alignment.Top,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {

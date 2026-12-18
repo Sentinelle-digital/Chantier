@@ -9,7 +9,7 @@
         "displayName": { "type": "string" },
         "email": { "type": "string" },
         "role": { "type": "string", "enum": ["USER", "COMPANY_OWNER", "COMPANY_ADMIN", "COMPANY_MEMBER", "PROJECT_PUBLISHER", "MODERATOR", "PLATFORM_ADMIN"] },
-        "preferredLanguage": { "type": "string", "enum": ["FR", "NL", "EN"] },
+        "preferredLanguage": { "type": "string", "enum": ["FR", "NL", "EN", "DE", "RO", "PL", "PT", "ES"] },
         "plan": { "type": "string", "enum": ["FREE", "PRO", "BUSINESS", "ENTERPRISE"] },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }

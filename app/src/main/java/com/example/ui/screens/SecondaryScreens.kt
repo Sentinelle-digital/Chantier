@@ -80,6 +80,7 @@ import com.example.data.model.ProfileRole
 import com.example.data.model.SubscriptionPlan
 import com.example.data.repository.ExtractedTenderDraft
 import com.example.domain.OpportunityScoringEngine
+import androidx.compose.ui.graphics.Color
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.InfoBanner
 import com.example.ui.components.StatusPill
@@ -137,6 +138,7 @@ fun CompanyProfileScreen(
     )
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Profil entreprise") },
@@ -253,6 +255,7 @@ fun MyPublicationsScreen(
 ) {
     val sem = ChantierThemeExtras.semantic
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Mes publications (${publications.size})") },
@@ -280,9 +283,9 @@ fun MyPublicationsScreen(
                 items(publications, key = { it.id }) { opp ->
                     Surface(
                         color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(10.dp),
                         border = BorderStroke(1.dp, sem.border),
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onOpenOpportunity(opp.id) }
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onOpenOpportunity(opp.id) }
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -380,6 +383,7 @@ fun ApplicationsAndMessagesScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Candidatures & Messages") },
@@ -395,7 +399,7 @@ fun ApplicationsAndMessagesScreen(
             if (tab == 0) {
                 LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(applications, key = { it.id }) { app ->
-                        Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, sem.border), modifier = Modifier.fillMaxWidth()) {
+                        Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, sem.border), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     StatusPill(app.applicationType, sem.infoContainer, sem.info)
@@ -415,9 +419,9 @@ fun ApplicationsAndMessagesScreen(
                     items(conversations, key = { it.id }) { conv ->
                         Surface(
                             color = MaterialTheme.colorScheme.surface,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(10.dp),
                             border = BorderStroke(1.dp, sem.border),
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { activeConversation = conv }
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { activeConversation = conv }
                         ) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(conv.opportunityTitle, style = MaterialTheme.typography.titleSmall)
@@ -444,6 +448,7 @@ fun AiNoticeScannerScreen(
     var rawText by remember { mutableStateOf("") }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Scanner un avis avec l'IA") },
@@ -481,7 +486,7 @@ fun AiNoticeScannerScreen(
                 is UiState.Error -> InfoBanner("Erreur extraction : ${state.message}", isWarning = true)
                 is UiState.Success -> {
                     val d = state.data
-                    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, sem.border), modifier = Modifier.fillMaxWidth()) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, sem.border), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(d.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text("Zone : ${d.city}, ${d.region} (${d.country})", style = MaterialTheme.typography.bodySmall)
@@ -526,6 +531,7 @@ fun AdminConsoleScreen(
     var tab by remember { mutableIntStateOf(0) }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Console Administrateur") },
@@ -641,6 +647,7 @@ fun SubscriptionPlansScreen(
         Triple(SubscriptionPlan.ENTERPRISE, "Grands comptes", listOf("Intégrations API / e-Procurement", "Connecteurs dédiés", "Administration centralisée")),
     )
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Plans & Abonnements") },
@@ -660,7 +667,7 @@ fun SubscriptionPlansScreen(
                 val active = currentPlan == plan.name
                 Surface(
                     color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary else sem.border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
