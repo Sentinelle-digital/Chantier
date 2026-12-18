@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -325,8 +326,9 @@ fun ApplicationsAndMessagesScreen(
     var tab by remember { mutableIntStateOf(0) }
     var activeConversation by remember { mutableStateOf<Conversation?>(null) }
 
-    if (activeConversation != null) {
-        val conv = activeConversation!!
+    val conv = activeConversation
+    if (conv != null) {
+        BackHandler { activeConversation = null }
         val messages by remember(conv.id) { observeMessages(conv.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
         var draft by remember { mutableStateOf("") }
         Scaffold(

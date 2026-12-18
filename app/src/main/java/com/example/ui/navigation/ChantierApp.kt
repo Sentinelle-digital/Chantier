@@ -100,8 +100,11 @@ import com.example.ui.screens.WorkspaceScreen
 import com.example.ui.theme.ChantierThemeExtras
 import com.example.ui.viewmodel.ChantierViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 object AppRoutes {
@@ -136,14 +139,20 @@ fun ChantierApp(
     prefs: UserPrefs,
     prefsManager: PreferencesManager,
 ) {
-    val auth = Firebase.auth
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val context = LocalContext.current
+    val auth = remember(context) {
+        if (FirebaseApp.getApps(context).isNotEmpty()) {
+            runCatching { Firebase.auth }.getOrNull()
+        } else null
+    }
+    val authFlow = remember(auth) { auth?.authStateFlow() ?: flowOf<FirebaseUser?>(null) }
+    val currentUser by authFlow.collectAsStateWithLifecycle(initialValue = auth?.currentUser)
     val scope = rememberCoroutineScope()
     val strings = stringsFor(prefs.language)
     var showAuthScreen by rememberSaveable { mutableStateOf(false) }
 
     val user = currentUser
-    if (user == null && showAuthScreen) {
+    if (user == null && showAuthScreen && auth != null) {
         AuthScreen(
             strings = strings,
             currentLanguage = prefs.language,
@@ -159,7 +168,7 @@ fun ChantierApp(
                 factory = viewModelFactory {
                     initializer {
                         if (user != null) {
-                            val app = checkNotNull(this[APPLICATION_KEY]) as Application
+                            val app = checkNotNull(this[APPLICATION_KEY])
                             val databaseId = app.getString(R.string.firestore_database_id)
                             val db = FirebaseFirestore.getInstance(databaseId)
                             ChantierViewModel(
@@ -187,7 +196,13 @@ fun ChantierApp(
                 vm = vm,
                 prefs = prefs,
                 prefsManager = prefsManager,
-                onSignInRequest = { showAuthScreen = true },
+                onSignInRequest = {
+                    if (auth != null) {
+                        showAuthScreen = true
+                    } else {
+                        vm.showMessage("Connexion Google indisponible : Firebase non initialisé sur cette version.")
+                    }
+                },
                 onSignOutRequest = { ctx ->
                     val cm = CredentialManager.create(ctx)
                     signOut(cm, scope)

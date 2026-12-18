@@ -84,11 +84,14 @@ fun CrmScreen(
 
     val kanbanStages = listOf(
         CrmStage.SAVED,
+        CrmStage.CONTACT_IDENTIFIED,
         CrmStage.CONTACTED,
         CrmStage.RFI_SENT,
+        CrmStage.INVITED_TO_BID,
         CrmStage.QUOTE_IN_PROGRESS,
         CrmStage.QUOTE_SENT,
         CrmStage.NEGOTIATION,
+        CrmStage.AWARDED,
         CrmStage.WON,
         CrmStage.LOST,
     )
@@ -193,13 +196,20 @@ fun CrmScreen(
                     )
                 }
             } else if (kanbanMode) {
+                val kanbanStageNames = remember(kanbanStages) { kanbanStages.map { it.name }.toSet() }
                 LazyRow(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(kanbanStages, key = { it.name }) { stage ->
-                        val stageItems = entries.filter { it.stage == stage.name }
+                        val stageItems = entries.filter { entry ->
+                            if (stage == CrmStage.SAVED) {
+                                entry.stage == stage.name || entry.stage !in kanbanStageNames
+                            } else {
+                                entry.stage == stage.name
+                            }
+                        }
                         PremiumCard(
                             modifier = Modifier.width(276.dp),
                             shape = RoundedCornerShape(10.dp),
@@ -223,7 +233,10 @@ fun CrmScreen(
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     contentPadding = PaddingValues(bottom = 64.dp)
                                 ) {
-                                    items(stageItems, key = { it.id }) { entry ->
+                                    items(
+                                        items = stageItems,
+                                        key = { entry -> entry.id.ifBlank { "${entry.stage}_${entry.title}_${entry.hashCode()}" } }
+                                    ) { entry ->
                                         CrmCard(entry = entry, onClick = { editingEntry = entry })
                                     }
                                 }
@@ -237,7 +250,10 @@ fun CrmScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(entries, key = { it.id }) { entry ->
+                    items(
+                        items = entries,
+                        key = { entry -> entry.id.ifBlank { "${entry.stage}_${entry.title}_${entry.hashCode()}" } }
+                    ) { entry ->
                         CrmCard(entry = entry, onClick = { editingEntry = entry })
                     }
                 }

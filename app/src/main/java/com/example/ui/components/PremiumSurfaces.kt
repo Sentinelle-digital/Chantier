@@ -55,15 +55,19 @@ fun Modifier.executiveCanvas(): Modifier {
             )
         )
         .drawBehind {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(primaryGlow, Color.Transparent),
-                    center = Offset(size.width * 0.12f, 0f),
-                    radius = size.width * 0.95f
-                ),
-                radius = size.width * 0.95f,
-                center = Offset(size.width * 0.12f, 0f)
-            )
+            val radius = size.width * 0.95f
+            if (radius.isFinite() && radius > 0f && size.height > 0f) {
+                val center = Offset(size.width * 0.12f, 0f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(primaryGlow, Color.Transparent),
+                        center = center,
+                        radius = radius
+                    ),
+                    radius = radius,
+                    center = center
+                )
+            }
         }
 }
 
