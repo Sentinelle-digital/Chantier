@@ -67,6 +67,20 @@ jobs:
           fi
           ls -lh debug.keystore
 
+      - name: Check or restore google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "Restoring app/google-services.json from GitHub Secret..."
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+          if [ -s app/google-services.json ]; then
+            echo "app/google-services.json found ($(wc -c < app/google-services.json) bytes)."
+          else
+            echo "::warning::app/google-services.json absent dans ce dépôt GitHub : l'APK Debug compilera, mais Firebase/Google Sign-In nécessitera app/google-services.json ou le secret GitHub GOOGLE_SERVICES_JSON."
+          fi
+
       - name: Build Debug APK
         run: |
           chmod +x ./gradlew
