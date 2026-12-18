@@ -7,6 +7,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
@@ -96,3 +99,25 @@ jobs:
           name: chantier-radar-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RELEASE_TAG="latest-debug"
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          NOTES="APK Debug compilé automatiquement par GitHub Actions depuis le commit \`${SHORT_SHA}\`. Télécharge **app-debug.apk** ci-dessous pour l'installer sur ton téléphone Android."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_PATH" --clobber
+            gh release edit "$RELEASE_TAG" \
+              --title "Chantier Radar · APK Debug (${SHORT_SHA})" \
+              --notes "$NOTES" \
+              --latest
+          else
+            gh release create "$RELEASE_TAG" "$APK_PATH" \
+              --target "$GITHUB_SHA" \
+              --title "Chantier Radar · APK Debug (${SHORT_SHA})" \
+              --notes "$NOTES" \
+              --latest
+          fi
