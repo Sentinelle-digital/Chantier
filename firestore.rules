@@ -1,0 +1,524 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (('email' in request.auth.token) &&
+          request.auth.token.email == 'Bouklil.Nordine1@gmail.com' &&
+          ('email_verified' in request.auth.token) &&
+          request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalStringList(data, key, maxSize) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxSize && (data[key].size() == 0 || data[key][0] is string));
+    }
+
+    function isOptionalInt(data, key, minVal, maxVal) {
+      return !(key in data) || data[key] == null || (data[key] is int && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validation Blueprints ---
+
+    function isValidUserAccount(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.displayName, 1, 120) &&
+             isOptionalBoundedString(data, 'email', 200) &&
+             data.role in ['USER', 'COMPANY_OWNER', 'COMPANY_ADMIN', 'COMPANY_MEMBER', 'PROJECT_PUBLISHER', 'MODERATOR', 'PLATFORM_ADMIN'] &&
+             data.preferredLanguage in ['FR', 'NL', 'EN'] &&
+             data.plan in ['FREE', 'PRO', 'BUSINESS', 'ENTERPRISE'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasOnly([
+               'userId', 'tradeName', 'legalName', 'bceNumber', 'vatNumber', 'address',
+               'country', 'region', 'website', 'phone', 'email', 'managerName',
+               'companySize', 'employeeCount', 'profileRole', 'specialties',
+               'serviceRegions', 'certifications', 'qualifications', 'references',
+               'productionCapacity', 'availableTeams', 'insuranceInfo', 'languages',
+               'verificationStatus', 'badges', 'documentsCount', 'createdAt', 'updatedAt'
+             ]) &&
+             isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.tradeName, 1, 140) &&
+             isBoundedString(data.country, 2, 60) &&
+             isBoundedString(data.region, 1, 80) &&
+             data.profileRole in ['GENERAL_CONTRACTOR', 'SUBCONTRACTOR', 'COMPANY_OWNER', 'SITE_MANAGER', 'CLIENT_PROMOTER'] &&
+             data.verificationStatus in ['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED'] &&
+             isOptionalStringList(data, 'specialties', 30) &&
+             isOptionalStringList(data, 'serviceRegions', 25) &&
+             isOptionalStringList(data, 'badges', 10) &&
+             isOptionalInt(data, 'employeeCount', 0, 100000) &&
+             isOptionalInt(data, 'availableTeams', 0, 1000) &&
+             isOptionalInt(data, 'documentsCount', 0, 500) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOpportunity(data) {
+      return data.keys().hasOnly([
+               'ownerId', 'referenceCode', 'title', 'description', 'clientName',
+               'generalContractor', 'promoter', 'country', 'region', 'province',
+               'city', 'postalCode', 'buildingType', 'projectNature', 'contractType',
+               'categoryGroup', 'lots', 'totalBudgetEur', 'lotBudgetEur', 'currency',
+               'budgetStatus', 'startDateIso', 'durationMonths', 'deadlineIso',
+               'urgency', 'status', 'visibility', 'qualificationLevel',
+               'companiesNeeded', 'applicationTerms', 'hasTechnicalDossier',
+               'hasPlans', 'hasSpecifications', 'documentNames', 'contactName',
+               'contactRole', 'contactEmail', 'contactPhone', 'showContactPublicly',
+               'sourceName', 'sourceUrl', 'sourceConfidence', 'verificationStatus',
+               'demoRecord', 'createdAt', 'updatedAt'
+             ]) &&
+             isBoundedString(data.ownerId, 1, 128) &&
+             isBoundedString(data.referenceCode, 2, 48) &&
+             isBoundedString(data.title, 3, 180) &&
+             isBoundedString(data.description, 0, 4000) &&
+             isBoundedString(data.country, 2, 60) &&
+             isBoundedString(data.region, 1, 80) &&
+             isBoundedString(data.city, 1, 80) &&
+             isBoundedString(data.buildingType, 1, 80) &&
+             data.projectNature in ['NEW_BUILD', 'RENOVATION', 'EXTENSION', 'INFRASTRUCTURE'] &&
+             data.contractType in ['PUBLIC', 'PRIVATE'] &&
+             isBoundedString(data.categoryGroup, 1, 80) &&
+             isOptionalStringList(data, 'lots', 30) &&
+             isOptionalInt(data, 'totalBudgetEur', 0, 500000000) &&
+             isOptionalInt(data, 'lotBudgetEur', 0, 500000000) &&
+             isBoundedString(data.currency, 3, 6) &&
+             data.budgetStatus in ['CONFIRMED', 'ESTIMATED', 'UNKNOWN'] &&
+             data.urgency in ['LOW', 'NORMAL', 'HIGH', 'CRITICAL'] &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'CLOSED', 'EXPIRED', 'ARCHIVED', 'DRAFT'] &&
+             data.visibility in ['PUBLIC', 'DRAFT', 'ARCHIVED', 'MODERATION'] &&
+             data.verificationStatus in ['UNVERIFIED', 'VERIFIED', 'FLAGGED'] &&
+             data.demoRecord is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedOpportunity(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.opportunityId, 1, 128) &&
+             isBoundedString(data.title, 1, 180) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSavedSearch(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.name, 1, 100) &&
+             isOptionalBoundedString(data, 'query', 160) &&
+             isOptionalBoundedString(data, 'country', 60) &&
+             isOptionalBoundedString(data, 'region', 80) &&
+             isOptionalStringList(data, 'categories', 20) &&
+             isOptionalInt(data, 'minLotBudgetEur', 0, 500000000) &&
+             isOptionalInt(data, 'maxLotBudgetEur', 0, 500000000) &&
+             isOptionalBoundedString(data, 'contractType', 20) &&
+             isOptionalInt(data, 'minScore', 0, 100) &&
+             (!('verifiedOnly' in data) || data.verifiedOnly is bool) &&
+             data.frequency in ['IMMEDIATE', 'MIN_15', 'HOUR_1', 'HOUR_6', 'DAILY', 'WEEKLY', 'DISABLED'] &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAlert(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.dedupKey, 1, 200) &&
+             isOptionalBoundedString(data, 'searchId', 128) &&
+             isOptionalBoundedString(data, 'opportunityId', 128) &&
+             isBoundedString(data.title, 1, 180) &&
+             isBoundedString(data.message, 1, 500) &&
+             isBoundedString(data.alertType, 1, 60) &&
+             data.read is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCrmEntry(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isOptionalBoundedString(data, 'opportunityId', 128) &&
+             isBoundedString(data.title, 1, 180) &&
+             isOptionalBoundedString(data, 'clientName', 160) &&
+             isOptionalBoundedString(data, 'region', 80) &&
+             data.stage in ['DISCOVERED', 'SAVED', 'CONTACT_IDENTIFIED', 'CONTACTED', 'RFI_SENT', 'INVITED_TO_BID', 'QUOTE_IN_PROGRESS', 'QUOTE_SENT', 'NEGOTIATION', 'AWARDED', 'REJECTED', 'WON', 'LOST', 'EXPIRED'] &&
+             isOptionalBoundedString(data, 'contactName', 120) &&
+             isOptionalBoundedString(data, 'internalOwner', 120) &&
+             isOptionalInt(data, 'estimatedAmountEur', 0, 500000000) &&
+             data.probabilityPct is int && data.probabilityPct >= 0 && data.probabilityPct <= 100 &&
+             isOptionalBoundedString(data, 'nextAction', 240) &&
+             isOptionalBoundedString(data, 'reminderDateIso', 20) &&
+             isOptionalBoundedString(data, 'decisionDateIso', 20) &&
+             isOptionalBoundedString(data, 'lossReason', 240) &&
+             isOptionalBoundedString(data, 'notes', 4000) &&
+             isOptionalStringList(data, 'activityLog', 50) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidApplication(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.opportunityId, 1, 128) &&
+             isBoundedString(data.opportunityTitle, 1, 180) &&
+             isOptionalBoundedString(data, 'publisherUid', 128) &&
+             data.applicationType in ['RFI', 'INTEREST', 'QUOTE_REQUEST', 'FULL_APPLICATION'] &&
+             isBoundedString(data.message, 1, 3000) &&
+             isOptionalBoundedString(data, 'references', 1500) &&
+             isOptionalStringList(data, 'attachedDocs', 20) &&
+             data.status in ['SENT', 'VIEWED', 'SHORTLISTED', 'REPLIED', 'WITHDRAWN', 'REJECTED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConversation(data) {
+      return isBoundedString(data.opportunityId, 1, 128) &&
+             isBoundedString(data.opportunityTitle, 1, 180) &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 10 &&
+             isBoundedString(data.lastMessage, 0, 500) &&
+             data.flagged is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return isBoundedString(data.senderUid, 1, 128) &&
+             isBoundedString(data.senderName, 1, 120) &&
+             data.participantUids is list && data.participantUids.size() >= 1 && data.participantUids.size() <= 10 &&
+             isBoundedString(data.body, 1, 2000) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCategory(data) {
+      return isBoundedString(data.group, 1, 80) &&
+             isBoundedString(data.nameFr, 1, 80) &&
+             isOptionalBoundedString(data, 'nameNl', 80) &&
+             isOptionalBoundedString(data, 'nameEn', 80) &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidReport(data) {
+      return isBoundedString(data.reporterUid, 1, 128) &&
+             data.targetType in ['OPPORTUNITY', 'CONVERSATION', 'COMPANY'] &&
+             isBoundedString(data.targetId, 1, 128) &&
+             isBoundedString(data.reason, 3, 1000) &&
+             data.status in ['OPEN', 'REVIEWED', 'DISMISSED', 'ACTIONED'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAuditLog(data) {
+      return isBoundedString(data.actorUid, 1, 128) &&
+             isBoundedString(data.action, 2, 100) &&
+             isBoundedString(data.targetType, 2, 60) &&
+             isBoundedString(data.targetId, 1, 128) &&
+             isOptionalBoundedString(data, 'details', 500) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection Rules ---
+
+    // Admins marker collection (read-own or admin only; client cannot write)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Users private accounts (no self-assigned admin role or paid plan upgrade)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) &&
+                       isValidUserAccount(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role in ['USER', 'COMPANY_OWNER', 'PROJECT_PUBLISHER'] &&
+                       incoming().plan == 'FREE';
+      allow update: if isValidId(userId) && isValidUserAccount(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().role == existing().role &&
+          incoming().plan == existing().plan &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'preferredLanguage', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // Saved Opportunities
+      match /savedOpportunities/{opportunityId} {
+        allow get: if isValidId(opportunityId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(opportunityId) && isOwner(userId) &&
+                         isValidSavedOpportunity(incoming()) &&
+                         incoming().userId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(opportunityId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Saved Searches
+      match /savedSearches/{searchId} {
+        allow get: if isValidId(searchId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(searchId) && isOwner(userId) &&
+                         isValidSavedSearch(incoming()) &&
+                         incoming().userId == request.auth.uid;
+        allow update: if isValidId(searchId) && isOwner(userId) &&
+                         isValidSavedSearch(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'query', 'country', 'region', 'categories',
+                           'minLotBudgetEur', 'maxLotBudgetEur', 'contractType',
+                           'minScore', 'verifiedOnly', 'frequency', 'active', 'updatedAt'
+                         ]);
+        allow delete: if isValidId(searchId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Deduplicated Alerts
+      match /alerts/{alertId} {
+        allow get: if isValidId(alertId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(alertId) && isOwner(userId) &&
+                         isValidAlert(incoming()) &&
+                         incoming().userId == request.auth.uid;
+        allow update: if isValidId(alertId) && isOwner(userId) &&
+                         isValidAlert(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dedupKey == existing().dedupKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isValidId(alertId) && (isOwner(userId) || isAdmin());
+      }
+
+      // CRM Entries
+      match /crmEntries/{entryId} {
+        allow get: if isValidId(entryId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(entryId) && isOwner(userId) &&
+                         isValidCrmEntry(incoming()) &&
+                         incoming().userId == request.auth.uid;
+        allow update: if isValidId(entryId) && isOwner(userId) &&
+                         isValidCrmEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'clientName', 'region', 'stage', 'contactName',
+                           'internalOwner', 'estimatedAmountEur', 'probabilityPct',
+                           'nextAction', 'reminderDateIso', 'decisionDateIso',
+                           'lossReason', 'notes', 'activityLog', 'updatedAt'
+                         ]);
+        allow delete: if isValidId(entryId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Applications / RFIs
+      match /applications/{applicationId} {
+        allow get: if isValidId(applicationId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(applicationId) && isOwner(userId) &&
+                         isValidApplication(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().status == 'SENT';
+        allow update: if isValidId(applicationId) && isValidApplication(incoming()) && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().userId == existing().userId &&
+            incoming().createdAt == existing().createdAt &&
+            existing().status != 'WITHDRAWN' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['message', 'references', 'attachedDocs', 'status', 'updatedAt'])
+          )
+        );
+        allow delete: if isValidId(applicationId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Company Profiles (PII protected; verification badges controlled exclusively by Admin)
+    match /companies/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) &&
+                       isValidCompany(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().verificationStatus == 'UNVERIFIED' &&
+                       (!('badges' in incoming()) || incoming().badges.size() == 0);
+      allow update: if isValidId(userId) && isValidCompany(incoming()) && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (incoming().verificationStatus == existing().verificationStatus ||
+            (existing().verificationStatus == 'UNVERIFIED' && incoming().verificationStatus == 'PENDING')) &&
+          (!('badges' in incoming()) || (!('badges' in existing()) && incoming().badges.size() == 0) || incoming().badges == existing().badges) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'tradeName', 'legalName', 'bceNumber', 'vatNumber', 'address', 'country',
+            'region', 'website', 'phone', 'email', 'managerName', 'companySize',
+            'employeeCount', 'profileRole', 'specialties', 'serviceRegions',
+            'certifications', 'qualifications', 'references', 'productionCapacity',
+            'availableTeams', 'insuranceInfo', 'languages', 'verificationStatus',
+            'documentsCount', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // Opportunities (public radar queries MUST include .whereEqualTo("visibility", "PUBLIC"))
+    match /opportunities/{opportunityId} {
+      allow get: if isValidId(opportunityId) && isSignedIn() && (
+        existing().visibility == 'PUBLIC' ||
+        existing().ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.visibility == 'PUBLIC' ||
+        resource.data.ownerId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isValidId(opportunityId) && isSignedIn() &&
+                       isValidOpportunity(incoming()) &&
+                       incoming().ownerId == request.auth.uid &&
+                       (isAdmin() || incoming().verificationStatus == 'UNVERIFIED');
+      allow update: if isValidId(opportunityId) && isValidOpportunity(incoming()) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().verificationStatus == existing().verificationStatus &&
+          incoming().demoRecord == existing().demoRecord &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'clientName', 'generalContractor', 'promoter',
+            'country', 'region', 'province', 'city', 'postalCode', 'buildingType',
+            'projectNature', 'contractType', 'categoryGroup', 'lots',
+            'totalBudgetEur', 'lotBudgetEur', 'currency', 'budgetStatus',
+            'startDateIso', 'durationMonths', 'deadlineIso', 'urgency',
+            'status', 'visibility', 'qualificationLevel', 'companiesNeeded',
+            'applicationTerms', 'hasTechnicalDossier', 'hasPlans',
+            'hasSpecifications', 'documentNames', 'contactName', 'contactRole',
+            'contactEmail', 'contactPhone', 'showContactPublicly', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if isValidId(opportunityId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // Conversations & Messages (participant-only isolation via denormalized participantUids)
+    match /conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isSignedIn() && (
+        request.auth.uid in existing().participantUids || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        request.auth.uid in resource.data.participantUids || isAdmin()
+      );
+      allow create: if isValidId(conversationId) && isSignedIn() &&
+                       isValidConversation(incoming()) &&
+                       request.auth.uid in incoming().participantUids;
+      allow update: if isValidId(conversationId) && isValidConversation(incoming()) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          request.auth.uid in existing().participantUids &&
+          incoming().participantUids == existing().participantUids &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'flagged', 'updatedAt'])
+        )
+      );
+      allow delete: if isValidId(conversationId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(messageId) && isSignedIn() && (
+          request.auth.uid in existing().participantUids || isAdmin()
+        );
+        allow list: if isSignedIn() && (
+          request.auth.uid in resource.data.participantUids || isAdmin()
+        );
+        allow create: if isValidId(messageId) && isSignedIn() &&
+                         isValidChatMessage(incoming()) &&
+                         incoming().senderUid == request.auth.uid &&
+                         request.auth.uid in incoming().participantUids;
+        allow update, delete: if false;
+      }
+    }
+
+    // Categories (read by signed-in users, managed only by Admin)
+    match /categories/{categoryId} {
+      allow get, list: if isSignedIn();
+      allow create: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming());
+      allow update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming());
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Abuse Reports
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (
+        existing().reporterUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.reporterUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isValidId(reportId) && isSignedIn() &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterUid == request.auth.uid &&
+                       incoming().status == 'OPEN';
+      allow update: if isValidId(reportId) && isAdmin() &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterUid == existing().reporterUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // Immutable Admin Audit Logs
+    match /auditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin() &&
+                       isValidAuditLog(incoming()) &&
+                       incoming().actorUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

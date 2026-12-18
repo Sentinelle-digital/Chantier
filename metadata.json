@@ -1,0 +1,6 @@
+{
+  "name": "Chantier Radar",
+  "description": "Plateforme B2B premium pour découvrir, analyser, publier et suivre des opportunités de chantiers et de sous-traitance avec scoring IA et CRM intégré.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account profile scoped strictly to owner and admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "COMPANY_OWNER", "COMPANY_ADMIN", "COMPANY_MEMBER", "PROJECT_PUBLISHER", "MODERATOR", "PLATFORM_ADMIN"] },
+        "preferredLanguage": { "type": "string", "enum": ["FR", "NL", "EN"] },
+        "plan": { "type": "string", "enum": ["FREE", "PRO", "BUSINESS", "ENTERPRISE"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "role", "preferredLanguage", "plan", "createdAt", "updatedAt"]
+    },
+    "CompanyProfile": {
+      "title": "CompanyProfile",
+      "description": "B2B construction company profile owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "tradeName": { "type": "string" },
+        "legalName": { "type": "string" },
+        "bceNumber": { "type": "string" },
+        "vatNumber": { "type": "string" },
+        "address": { "type": "string" },
+        "country": { "type": "string" },
+        "region": { "type": "string" },
+        "website": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "managerName": { "type": "string" },
+        "companySize": { "type": "string" },
+        "employeeCount": { "type": "integer" },
+        "profileRole": { "type": "string", "enum": ["GENERAL_CONTRACTOR", "SUBCONTRACTOR", "COMPANY_OWNER", "SITE_MANAGER", "CLIENT_PROMOTER"] },
+        "specialties": { "type": "array" },
+        "serviceRegions": { "type": "array" },
+        "certifications": { "type": "array" },
+        "qualifications": { "type": "string" },
+        "references": { "type": "string" },
+        "productionCapacity": { "type": "string" },
+        "availableTeams": { "type": "integer" },
+        "insuranceInfo": { "type": "string" },
+        "languages": { "type": "array" },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED", "PENDING", "VERIFIED", "REJECTED"] },
+        "badges": { "type": "array" },
+        "documentsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "tradeName", "country", "region", "profileRole", "verificationStatus", "createdAt", "updatedAt"]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Construction tender, project, or subcontracting lot opportunity.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "referenceCode": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "clientName": { "type": "string" },
+        "generalContractor": { "type": "string" },
+        "promoter": { "type": "string" },
+        "country": { "type": "string" },
+        "region": { "type": "string" },
+        "province": { "type": "string" },
+        "city": { "type": "string" },
+        "postalCode": { "type": "string" },
+        "buildingType": { "type": "string" },
+        "projectNature": { "type": "string", "enum": ["NEW_BUILD", "RENOVATION", "EXTENSION", "INFRASTRUCTURE"] },
+        "contractType": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
+        "categoryGroup": { "type": "string" },
+        "lots": { "type": "array" },
+        "totalBudgetEur": { "type": "integer" },
+        "lotBudgetEur": { "type": "integer" },
+        "currency": { "type": "string" },
+        "budgetStatus": { "type": "string", "enum": ["CONFIRMED", "ESTIMATED", "UNKNOWN"] },
+        "startDateIso": { "type": "string" },
+        "durationMonths": { "type": "integer" },
+        "deadlineIso": { "type": "string" },
+        "urgency": { "type": "string", "enum": ["LOW", "NORMAL", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "CLOSED", "EXPIRED", "ARCHIVED", "DRAFT"] },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "DRAFT", "ARCHIVED", "MODERATION"] },
+        "qualificationLevel": { "type": "string" },
+        "companiesNeeded": { "type": "integer" },
+        "applicationTerms": { "type": "string" },
+        "hasTechnicalDossier": { "type": "boolean" },
+        "hasPlans": { "type": "boolean" },
+        "hasSpecifications": { "type": "boolean" },
+        "documentNames": { "type": "array" },
+        "contactName": { "type": "string" },
+        "contactRole": { "type": "string" },
+        "contactEmail": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "showContactPublicly": { "type": "boolean" },
+        "sourceName": { "type": "string" },
+        "sourceUrl": { "type": "string" },
+        "sourceConfidence": { "type": "string", "enum": ["VERIFIED_DIRECT", "OFFICIAL_PORTAL", "PARTNER_FEED", "ESTIMATED_EXTERNAL", "DEMO"] },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED", "VERIFIED", "FLAGGED"] },
+        "demoRecord": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "referenceCode", "title", "description", "country", "region", "city", "buildingType", "projectNature", "contractType", "categoryGroup", "budgetStatus", "currency", "urgency", "status", "visibility", "verificationStatus", "demoRecord", "createdAt", "updatedAt"]
+    },
+    "SavedOpportunity": {
+      "title": "SavedOpportunity",
+      "description": "User bookmark for an opportunity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "opportunityId": { "type": "string" },
+        "title": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "opportunityId", "title", "createdAt"]
+    },
+    "SavedSearch": {
+      "title": "SavedSearch",
+      "description": "User saved search criteria with alert frequency.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "query": { "type": "string" },
+        "country": { "type": "string" },
+        "region": { "type": "string" },
+        "categories": { "type": "array" },
+        "minLotBudgetEur": { "type": "integer" },
+        "maxLotBudgetEur": { "type": "integer" },
+        "contractType": { "type": "string" },
+        "minScore": { "type": "integer" },
+        "verifiedOnly": { "type": "boolean" },
+        "frequency": { "type": "string", "enum": ["IMMEDIATE", "MIN_15", "HOUR_1", "HOUR_6", "DAILY", "WEEKLY", "DISABLED"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "frequency", "active", "createdAt", "updatedAt"]
+    },
+    "AlertItem": {
+      "title": "AlertItem",
+      "description": "Deduplicated opportunity or status alert for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dedupKey": { "type": "string" },
+        "searchId": { "type": "string" },
+        "opportunityId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "alertType": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dedupKey", "title", "message", "alertType", "read", "createdAt"]
+    },
+    "CrmEntry": {
+      "title": "CrmEntry",
+      "description": "B2B CRM pipeline entry tracking an opportunity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "opportunityId": { "type": "string" },
+        "title": { "type": "string" },
+        "clientName": { "type": "string" },
+        "region": { "type": "string" },
+        "stage": { "type": "string", "enum": ["DISCOVERED", "SAVED", "CONTACT_IDENTIFIED", "CONTACTED", "RFI_SENT", "INVITED_TO_BID", "QUOTE_IN_PROGRESS", "QUOTE_SENT", "NEGOTIATION", "AWARDED", "REJECTED", "WON", "LOST", "EXPIRED"] },
+        "contactName": { "type": "string" },
+        "internalOwner": { "type": "string" },
+        "estimatedAmountEur": { "type": "integer" },
+        "probabilityPct": { "type": "integer" },
+        "nextAction": { "type": "string" },
+        "reminderDateIso": { "type": "string" },
+        "decisionDateIso": { "type": "string" },
+        "lossReason": { "type": "string" },
+        "notes": { "type": "string" },
+        "activityLog": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "stage", "probabilityPct", "createdAt", "updatedAt"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "User bid/RFI/interest submission on an opportunity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "opportunityId": { "type": "string" },
+        "opportunityTitle": { "type": "string" },
+        "publisherUid": { "type": "string" },
+        "applicationType": { "type": "string", "enum": ["RFI", "INTEREST", "QUOTE_REQUEST", "FULL_APPLICATION"] },
+        "message": { "type": "string" },
+        "references": { "type": "string" },
+        "attachedDocs": { "type": "array" },
+        "status": { "type": "string", "enum": ["SENT", "VIEWED", "SHORTLISTED", "REPLIED", "WITHDRAWN", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "opportunityId", "opportunityTitle", "applicationType", "message", "status", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "B2B message thread tied to an opportunity.",
+      "type": "object",
+      "properties": {
+        "opportunityId": { "type": "string" },
+        "opportunityTitle": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "flagged": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["opportunityId", "opportunityTitle", "participantUids", "lastMessage", "flagged", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a conversation with denormalized participantUids.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "participantUids", "body", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Admin-managed hierarchical construction trade category.",
+      "type": "object",
+      "properties": {
+        "group": { "type": "string" },
+        "nameFr": { "type": "string" },
+        "nameNl": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["group", "nameFr", "active", "createdAt"]
+    },
+    "AbuseReport": {
+      "title": "AbuseReport",
+      "description": "User-submitted moderation report for an opportunity or conversation.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["OPPORTUNITY", "CONVERSATION", "COMPANY"] },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED", "DISMISSED", "ACTIONED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "targetType", "targetId", "reason", "status", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "targetType", "targetId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": "UserAccount",
+      "description": "Admin role grant marker documents."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account records."
+    },
+    "/companies/{userId}": {
+      "schema": { "$ref": "#/entities/CompanyProfile" },
+      "description": "Company profile records owned per user."
+    },
+    "/opportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "Construction projects, tenders, and subcontracting lots."
+    },
+    "/users/{userId}/savedOpportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/SavedOpportunity" },
+      "description": "User saved opportunity bookmarks."
+    },
+    "/users/{userId}/savedSearches/{searchId}": {
+      "schema": { "$ref": "#/entities/SavedSearch" },
+      "description": "User saved radar searches and alert settings."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertItem" },
+      "description": "User deduplicated alert history."
+    },
+    "/users/{userId}/crmEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/CrmEntry" },
+      "description": "User CRM pipeline entries."
+    },
+    "/users/{userId}/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "User submitted applications and RFIs."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Participant-scoped opportunity conversations."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside participant-scoped conversations."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Hierarchical construction trade categories."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AbuseReport" },
+      "description": "Moderation reports submitted by users."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit logs."
+    }
+  }
+}
